@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Notifications — AquaAlert{% endblock %}
+
+{% block content %}
+<section class="dashboard-section reveal">
+    <div class="notif-head">
+        <div>
+            <span class="eyebrow">Notifications</span>
+            <h1>Your case updates.</h1>
+        </div>
+        {% if notifications and notifications|selectattr("is_read", "equalto", false)|list %}
+        <form method="POST" action="{{ url_for('mark_all_notifications_read') }}">
+            <button type="submit" class="btn btn-ghost">Mark All As Read</button>
+        </form>
+        {% endif %}
+    </div>
+
+    {% if notifications %}
+    <div class="notif-list">
+        {% for n in notifications %}
+        <div class="notif-item{% if not n.is_read %} is-unread{% endif %}">
+            <span class="notif-dot" aria-hidden="true"></span>
+            <div class="notif-body">
+                <p class="notif-message">{{ n.message }}</p>
+                <p class="notif-meta">{{ n.created_at.strftime('%d %b %Y · %H:%M') }}</p>
+            </div>
+            <div class="notif-action">
+                <form method="POST" action="{{ url_for('mark_notification_read', notification_id=n.id) }}">
+                    <button type="submit" class="notif-mark-btn">
+                        {% if n.complaint_id %}View Case{% else %}Mark Read{% endif %}
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="notif-empty">You don't have any notifications yet — updates on your reports will show up here.</div>
+    {% endif %}
+</section>
+{% endblock %}

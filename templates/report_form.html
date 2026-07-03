@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Report a Water Issue — AquaAlert{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    #map-picker {
+        height: 340px;
+        border: 1px solid var(--ink-faint);
+        margin-top: 0.5rem;
+        z-index: 1;
+    }
+    .map-hint { font-size: var(--fs-xs); color: var(--ink-faint); margin-top: 0.5rem; font-family: var(--font-mono); letter-spacing: 0.02em; }
+    .locate-btn {
+        background: var(--white);
+        border: 2px solid var(--sdg6-deep);
+        color: var(--sdg6-deep);
+        padding: 0.5rem 1rem;
+        font-size: var(--fs-xs);
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        cursor: pointer;
+        margin-top: 0.6rem;
+        transition: background 0.15s var(--ease), color 0.15s var(--ease);
+    }
+    .locate-btn:hover { background: var(--sdg6-deep); color: var(--white); }
+    .photo-preview { max-width: 240px; margin-top: 0.7rem; display: none; border: 1px solid var(--line); }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="form-section form-wide reveal">
+    <span class="eyebrow">New Report</span>
+    <h2>Report a water issue.</h2>
+    <p class="subtitle">Describe the issue, drop a pin on the map, and optionally attach a photo &mdash; our AI classifies the type and severity automatically.</p>
+
+    <form method="POST" action="{{ url_for('submit_report') }}" enctype="multipart/form-data" class="auth-form" id="report-form">
+        <label for="description">Describe the issue</label>
+        <textarea id="description" name="description" rows="5"
+            placeholder="e.g. Sewage water is mixing with our drinking water supply, very bad smell since morning" required></textarea>
+
+        <label for="location_text">Location description (optional)</label>
+        <input type="text" id="location_text" name="location_text" placeholder="e.g. Near Ganesh Mandir, Sawantwadi">
+
+        <label>Pin the exact location on the map</label>
+        <div id="map-picker"></div>
+        <button type="button" id="locate-btn" class="locate-btn">Use my current location</button>
+        <p class="map-hint" id="coord-display">No location selected yet — click on the map to drop a pin.</p>
+
+        <input type="hidden" id="latitude" name="latitude" required>
+        <input type="hidden" id="longitude" name="longitude" required>
+
+        <label for="photo">Attach a photo (optional, recommended)</label>
+        <input type="file" id="photo" name="photo" accept=".png,.jpg,.jpeg,.webp">
+        <img id="photo-preview" class="photo-preview" alt="Preview">
+
+        <button type="submit" class="btn btn-primary btn-block">Submit Report</button>
+    </form>
+</section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const defaultCenter = [19.7515, 75.7139]; // Maharashtra, India
+    const map = L.map('map-picker').setView(defaultCenter, 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
+    }).addTo(map);
+
+    let marker = null;
+    function setMarker(lat, lng) {
+        if (marker) { marker.setLatLng([lat, lng]); }
+        else { marker = L.marker([lat, lng]).addTo(map); }
+        document.getElementById('latitude').value = lat.toFixed(6);
+        document.getElementById('longitude').value = lng.toFixed(6);
+        document.getElementById('coord-display').textContent =
+            `Selected: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    }
+    map.on('click', function (e) { setMarker(e.latlng.lat, e.latlng.lng); });
+
+    document.getElementById('locate-btn').addEventListener('click', function () {
+        if (!navigator.geolocation) { alert('Geolocation is not supported by your browser.'); return; }
+        navigator.geolocation.getCurrentPosition(function (position) {
+            const lat = position.coords.latitude, lng = position.coords.longitude;
+            map.setView([lat, lng], 15); setMarker(lat, lng);
+        }, function () { alert('Could not get your location. Please click on the map to set it manually.'); });
+    });
+
+    document.getElementById('photo').addEventListener('change', function (e) {
+        const file = e.target.files[0];
+        const preview = document.getElementById('photo-preview');
+        if (file) { preview.src = URL.createObjectURL(file); preview.style.display = 'block'; }
+        else { preview.style.display = 'none'; }
+    });
+
+    document.getElementById('report-form').addEventListener('submit', function (e) {
+        if (!document.getElementById('latitude').value) {
+            e.preventDefault();
+            alert('Please click on the map to select a location before submitting.');
+        }
+    });
+</script>
+{% endblock %}

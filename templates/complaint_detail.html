@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Case #{{ complaint.id }} — AquaAlert{% endblock %}
+{% block content %}
+<section class="dashboard-section case-shell reveal">
+
+    <div class="case-header">
+        <div>
+            <p class="case-id">CASE&nbsp;#{{ "%04d"|format(complaint.id) }}</p>
+            <h2 class="case-title">{{ complaint.issue_type }}</h2>
+        </div>
+        <p class="case-filed-on">FILED&nbsp;{{ complaint.created_at.strftime("%d %b %Y") }}</p>
+    </div>
+
+    <div class="ai-tags">
+        <span class="tag tag-severity-{{ complaint.severity|lower }}">{{ complaint.severity }} Severity</span>
+        <span class="status-pill status-{{ complaint.status|lower|replace(' ', '-') }}">{{ complaint.status }}</span>
+    </div>
+
+    <!-- ===================== STAGE TRACKER ===================== -->
+    <div class="tracker">
+        <div class="tracker-rail">
+            {% for stage in stage_timeline %}
+            <div class="tracker-node-wrap
+                        {% if stage.is_complete %}is-complete{% endif %}
+                        {% if stage.is_current %}is-current{% endif %}">
+                {% if not loop.last %}<div class="tracker-line"></div>{% endif %}
+                <div class="tracker-node" data-stage-toggle="stage-panel-{{ loop.index0 }}">
+                    {% if stage.is_complete %}✓{% else %}{{ loop.index }}{% endif %}
+                </div>
+                <div class="tracker-label">{{ stage.name }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        <p class="tracker-hint">Click any stage above to see when it happened.</p>
+
+        {% for stage in stage_timeline %}
+        <div class="stage-detail" id="stage-panel-{{ loop.index0 }}">
+            {% if stage.entry %}
+                <p class="stage-detail-time">{{ stage.entry.timestamp.strftime("%d %b %Y, %I:%M %p") }}</p>
+                <p class="stage-detail-note">{{ stage.entry.note }}</p>
+            {% else %}
+                <p class="stage-detail-note muted">This stage hasn't happened yet.</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- ===================== ORGANIZATION ACTIONS (role-aware) ===================== -->
+    {% if current_user.role == 'organization' %}
+        {% if complaint.assigned_org_id is none and complaint.status in ['Reported', 'Under Review'] %}
+        <div class="action-panel">
+            <p class="action-eyebrow">Open Case</p>
+            <h3>This case is unclaimed.</h3>
+            <p>Claim it to take responsibility for resolving it — the reporting citizen is notified immediately.</p>
+            <form method="POST" action="{{ url_for('claim_complaint', complaint_id=complaint.id) }}">
+                <button type="submit" class="btn btn-on-dark">Claim this case</button>
+            </form>
+        </div>
+        {% elif complaint.assigned_org_id == current_user.id %}
+            {% if complaint.status == 'Assigned' %}
+            <div class="action-panel">
+                <p class="action-eyebrow">Your Case · Assigned</p>
+                <h3>Ready to start work?</h3>
+                <p>Mark this case In Progress so the citizen can see it's being actioned.</p>
+                <form method="POST" action="{{ url_for('update_progress', complaint_id=complaint.id) }}">
+                    <label for="note">Progress note (optional)</label>
+                    <input type="text" id="note" name="note" placeholder="e.g. Team dispatched to inspect the site">
+                    <button type="submit" class="btn btn-on-dark">Mark In Progress</button>
+                </form>
+            </div>
+            {% elif complaint.status == 'In Progress' %}
+            <div class="action-panel">
+                <p class="action-eyebrow">Your Case · In Progress</p>
+                <h3>Resolve this case</h3>
+                <p>Attach an "after" photo and a short resolution note. Photographic proof is required before a case can be closed.</p>
+                <form method="POST" action="{{ url_for('resolve_complaint', complaint_id=complaint.id) }}" enctype="multipart/form-data">
+                    <label for="resolution_notes">Resolution note</label>
+                    <textarea id="resolution_notes" name="resolution_notes" rows="3" placeholder="e.g. Tank cleaned and disinfected; supply line repaired" required></textarea>
+                    <label for="after_photo">After photo (required)</label>
+                    <input type="file" id="after_photo" name="after_photo" accept=".png,.jpg,.jpeg,.webp" required>
+                    <button type="submit" class="btn btn-on-dark">Mark Resolved</button>
+                    <p class="action-note">The reporting citizen is notified the moment you resolve this.</p>
+                </form>
+            </div>
+            {% else %}
+            <div class="action-panel">
+                <p class="action-eyebrow">Your Case · Resolved</p>
+                <h3>This case is closed.</h3>
+                <p>Resolved on {{ complaint.resolved_at.strftime('%d %b %Y') if complaint.resolved_at else '—' }}. The before/after evidence is shown below.</p>
+            </div>
+            {% endif %}
+        {% endif %}
+    {% endif %}
+
+    <!-- ===================== CASE DETAILS ===================== -->
+    <div class="result-card">
+        <div class="data-row"><span class="data-key">Description</span><span class="data-val">{{ complaint.description }}</span></div>
+        {% if complaint.location_text %}<div class="data-row"><span class="data-key">Location</span><span class="data-val">{{ complaint.location_text }}</span></div>{% endif %}
+        <div class="data-row"><span class="data-key">Coordinates</span><span class="data-val mono">{{ "%.5f"|format(complaint.latitude) }}, {{ "%.5f"|format(complaint.longitude) }}</span></div>
+
+        {% if complaint.assigned_org %}
+        <div class="case-assigned-box">
+            <div class="org-type-flag {{ 'gov' if complaint.assigned_org.organization_profile.org_type == 'Government' else 'ngo' }}"></div>
+            <div>
+                <div class="org-name">{{ complaint.assigned_org.organization_profile.org_name }}</div>
+                <div class="org-meta">{{ complaint.assigned_org.organization_profile.org_type }} &middot; handling this case</div>
+            </div>
+        </div>
+        {% else %}
+        <p class="ai-note" style="margin-top:0.9rem;">
+            Likely handled by: <strong>{{ suggested_org_type }}</strong> &mdash; not yet claimed by an organization.
+        </p>
+        {% endif %}
+    </div>
+
+    <!-- ===================== PHOTO EVIDENCE ===================== -->
+    {% if complaint.image_before and complaint.image_after %}
+        <h3 class="section-subhead">Before &amp; After</h3>
+        <div class="compare-grid">
+            <div class="compare-col">
+                <span class="compare-tag before">Before</span>
+                <img src="{{ url_for('static', filename='uploads/' + complaint.image_before) }}" alt="Before photo">
+            </div>
+            <div class="compare-col">
+                <span class="compare-tag after">After</span>
+                <img src="{{ url_for('static', filename='uploads/' + complaint.image_after) }}" alt="After photo">
+            </div>
+        </div>
+        {% if complaint.resolution_notes %}
+        <p class="ai-note" style="margin-top:0.7rem;">{{ complaint.resolution_notes }}</p>
+        {% endif %}
+    {% elif complaint.image_before %}
+        <h3 class="section-subhead">Photo Submitted</h3>
+        <div class="compare-grid" style="grid-template-columns: 1fr;">
+            <div class="compare-col">
+                <span class="compare-tag before">As Reported</span>
+                <img src="{{ url_for('static', filename='uploads/' + complaint.image_before) }}" alt="Reported photo">
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="cta-buttons" style="margin-top:1.8rem;">
+        {% if current_user.role == 'organization' %}
+        <a href="{{ url_for('organization_dashboard') }}" class="btn btn-secondary">&larr; Back to Dashboard</a>
+        {% else %}
+        <a href="{{ url_for('citizen_dashboard') }}" class="btn btn-secondary">&larr; Back to My Reports</a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block body_scripts %}
+<script>
+    // Clicking a tracker node toggles its detail panel (accordion — one open at a time).
+    document.querySelectorAll('[data-stage-toggle]').forEach(function (node) {
+        node.addEventListener('click', function () {
+            const targetId = node.getAttribute('data-stage-toggle');
+            const target = document.getElementById(targetId);
+            const alreadyOpen = target.classList.contains('is-open');
+            document.querySelectorAll('.stage-detail').forEach(function (panel) {
+                panel.classList.remove('is-open');
+            });
+            if (!alreadyOpen) { target.classList.add('is-open'); }
+        });
+    });
+</script>
+{% endblock %}

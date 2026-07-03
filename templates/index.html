@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}AquaAlert — From Reported to Restored{% endblock %}
+{% block body_class %}home-page{% endblock %}
+
+{% block content %}
+<!-- ===================== HERO — SDG editorial split ===================== -->
+<section class="hero-split">
+    <div class="hero-grid">
+        <div class="hero-text-col">
+            <p class="hero-label">SDG 6 — Clean Water &amp; Sanitation</p>
+            <h1 class="hero-title">Report it.<br>Track it.<br>See it <span class="hl">fixed.</span></h1>
+            <p class="hero-sub">
+                Every flagged river, lake, tank, or pipeline gets a tracked case file —
+                who's assigned to it, what stage it's at, and photo evidence once the work is done.
+            </p>
+            <div class="hero-cta-row">
+                {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-lg btn-primary">Go to My Dashboard</a>
+                {% else %}
+                    <a href="{{ url_for('register_citizen') }}" class="btn btn-lg btn-primary">Report a Water Issue</a>
+                    <a href="{{ url_for('register_organization') }}" class="btn btn-lg btn-secondary">Register Your Organization</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Signature: the SDG goal-tile composition -->
+        <div class="hero-map-col">
+            <div class="goal-tiles" aria-hidden="true">
+                <div class="goal-tile">
+                    <div class="goal-tile-num">6</div>
+                    <svg width="54" height="54" viewBox="0 0 48 48" fill="none">
+                        <path d="M24 6C24 6 12 20 12 29a12 12 0 0024 0c0-9-12-23-12-23z" stroke="white" stroke-width="2.5" fill="none"/>
+                        <path d="M24 20v12M24 32l-4.5-4.5M24 32l4.5-4.5" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <div class="goal-tile-name">Clean Water and Sanitation</div>
+                </div>
+                <div class="mini-tile">
+                    <span class="mini-tile-kicker">Triage</span>
+                    <span class="mini-tile-text">AI classifies type &amp; severity</span>
+                </div>
+                <div class="mini-tile alt">
+                    <span class="mini-tile-kicker">Accountability</span>
+                    <span class="mini-tile-text">5 tracked stages, photo proof</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== LIVE STATS — flat SDG-6 band ===================== -->
+<section class="stats-strip reveal">
+    <div class="stats-grid">
+        <div class="stat-block">
+            <div class="stat-number" data-count="{{ stats.total_reports }}">0</div>
+            <div class="stat-label">Issues Reported</div>
+        </div>
+        <div class="stat-block">
+            <div class="stat-number" data-count="{{ stats.total_resolved }}">0</div>
+            <div class="stat-label">Cases Resolved</div>
+        </div>
+        <div class="stat-block">
+            <div class="stat-number" data-count="{{ stats.locations_covered }}">0</div>
+            <div class="stat-label">Locations Covered</div>
+        </div>
+        <div class="stat-block">
+            <div class="stat-number" data-count="{{ stats.active_orgs }}">0</div>
+            <div class="stat-label">Partner Organizations</div>
+        </div>
+        <div class="stat-block">
+            {% if stats.avg_response_days is not none %}
+                <div class="stat-number" data-count="{{ stats.avg_response_days }}">0<span class="stat-suffix">d</span></div>
+            {% else %}
+                <div class="stat-number">—</div>
+            {% endif %}
+            <div class="stat-label">Avg. Response Time</div>
+        </div>
+    </div>
+    {% if stats.total_reports == 0 %}
+    <p class="stats-empty-note">No reports logged on this instance yet — be the first to flag an issue near you.</p>
+    {% endif %}
+</section>
+
+<!-- ===================== LIFECYCLE — goal-tile row ===================== -->
+<section class="section reveal">
+    <p class="section-label">The Lifecycle of a Report</p>
+    <h2 class="section-title">Five stages, fully tracked, start to finish.</h2>
+    <p class="section-lead">
+        Every report moves through the same five checkpoints — no case disappears into a queue with no answer.
+    </p>
+    <div class="stage-list">
+        <div class="stage-row">
+            <div class="stage-num">01</div>
+            <div class="stage-body">
+                <span class="stage-name">Reported</span>
+                <span class="stage-desc">A citizen submits a description, a map pin, and a photo of the issue.</span>
+            </div>
+        </div>
+        <div class="stage-row">
+            <div class="stage-num">02</div>
+            <div class="stage-body">
+                <span class="stage-name">Under Review</span>
+                <span class="stage-desc">AI classifies the issue type and severity instantly — no manual sorting.</span>
+            </div>
+        </div>
+        <div class="stage-row">
+            <div class="stage-num">03</div>
+            <div class="stage-body">
+                <span class="stage-name">Assigned</span>
+                <span class="stage-desc">A government body or NGO claims the case based on type and severity.</span>
+            </div>
+        </div>
+        <div class="stage-row">
+            <div class="stage-num">04</div>
+            <div class="stage-body">
+                <span class="stage-name">In Progress</span>
+                <span class="stage-desc">The organization works the case and logs progress notes along the way.</span>
+            </div>
+        </div>
+        <div class="stage-row">
+            <div class="stage-num">05</div>
+            <div class="stage-body">
+                <span class="stage-name">Resolved</span>
+                <span class="stage-desc">An after-photo and resolution note close the loop for the reporting citizen.</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== WHO RESPONDS — flat color blocks ===================== -->
+<section class="section reveal" style="padding-top:0;">
+    <p class="section-label">Who Responds</p>
+    <h2 class="section-title">Two kinds of responders, one shared queue.</h2>
+    <p class="section-lead">
+        AquaAlert doesn't assume every issue belongs to the government. The AI suggests likely
+        ownership based on issue type, but any verified organization can claim a case.
+    </p>
+    <div class="org-list">
+        <div class="org-block gov">
+            <div class="org-swatch"></div>
+            <h3>Government Bodies</h3>
+            <p>Municipal water boards and public health authorities — typically the right fit for
+               contamination, sewage mixing, and supply-shortage cases that carry public health risk.</p>
+        </div>
+        <div class="org-block ngo">
+            <div class="org-swatch"></div>
+            <h3>Independent NGOs</h3>
+            <p>Community and environmental organizations — often first responders for leakage,
+               infrastructure repair, and local cleanup drives.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== PROOF OF WORK — honest, no fabricated metric ===================== -->
+<section class="proof-strip reveal">
+    <div class="proof-inner">
+        <div>
+            <p class="section-label">Proof of Work</p>
+            <h2 class="section-title">Every resolved case ships with before-and-after photos.</h2>
+            <p class="proof-note">
+                No case is marked Resolved without photographic evidence — so the citizen who
+                filed it, and anyone reviewing the record, can see exactly what changed on site.
+            </p>
+        </div>
+        <div class="proof-pair">
+            <div class="proof-pair-item before">
+                <div class="proof-pair-label">Before</div>
+                <p>Photo attached at the time of reporting, showing the issue as found.</p>
+            </div>
+            <div class="proof-pair-item after">
+                <div class="proof-pair-label">After</div>
+                <p>Photo attached by the responding organization upon resolution.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== FINAL CTA ===================== -->
+<section class="cta-band reveal">
+    <h2>Seen a water issue today?</h2>
+    <p>It takes under two minutes to report — and you'll be able to track it the whole way to resolved.</p>
+    {% if current_user.is_authenticated %}
+        <a href="{{ url_for('dashboard') }}" class="btn btn-lg btn-on-dark">Go to My Dashboard</a>
+    {% else %}
+        <a href="{{ url_for('register_choice') }}" class="btn btn-lg btn-on-dark">Get Started — It's Free</a>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block body_scripts %}
+<script>
+    const counters = document.querySelectorAll('.stat-number[data-count]');
+    const animateCount = (el) => {
+        const target = parseFloat(el.dataset.count);
+        const suffix = el.querySelector('.stat-suffix');
+        const suffixHTML = suffix ? suffix.outerHTML : '';
+        const isDecimal = target % 1 !== 0;
+        const duration = 900;
+        const start = performance.now();
+
+        function tick(now) {
+            const progress = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            const current = target * eased;
+            el.innerHTML = (isDecimal ? current.toFixed(1) : Math.round(current)) + suffixHTML;
+            if (progress < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                animateCount(entry.target);
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.4 });
+
+    counters.forEach((el) => observer.observe(el));
+</script>
+{% endblock %}

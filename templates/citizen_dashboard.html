@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}My Reports — AquaAlert{% endblock %}
+{% block content %}
+<section class="dashboard-section reveal">
+    <div class="dashboard-head">
+        <div>
+            <span class="eyebrow">Citizen Workspace</span>
+            <h1>{{ current_user.name }}</h1>
+            <p class="subtitle">Every water issue you've reported, and where each one stands.</p>
+        </div>
+        <a href="{{ url_for('submit_report') }}" class="btn btn-primary">+ Report a New Issue</a>
+    </div>
+
+    {% if complaints|length == 0 %}
+        <div class="placeholder-box">
+            <p>You haven't reported any issues yet.</p>
+            <p><a href="{{ url_for('submit_report') }}">Submit your first report &rarr;</a></p>
+        </div>
+    {% else %}
+        <div class="complaint-list">
+            {% for c in complaints %}
+            <a href="{{ url_for('complaint_detail', complaint_id=c.id) }}" class="complaint-card sev-{{ (c.severity or 'low')|lower }}">
+                <div class="complaint-card-top">
+                    <span class="case-num">CASE&nbsp;#{{ "%04d"|format(c.id) }}</span>
+                    <span class="tag tag-type">{{ c.issue_type or "Classifying..." }}</span>
+                    <span class="tag tag-severity-{{ (c.severity or 'low')|lower }}">{{ c.severity or "—" }}</span>
+                    <span class="status-pill status-{{ c.status|lower|replace(' ', '-') }}">{{ c.status }}</span>
+                </div>
+                <p class="complaint-desc">{{ c.description[:120] }}{% if c.description|length > 120 %}...{% endif %}</p>
+                <p class="complaint-meta">
+                    {% if c.location_text %}{{ c.location_text }} &nbsp;·&nbsp;{% endif %}
+                    {{ c.created_at.strftime("%d %b %Y, %I:%M %p") }}
+                </p>
+            </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

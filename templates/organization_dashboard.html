@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Organization Dashboard — AquaAlert{% endblock %}
+{% block content %}
+{% set profile = current_user.organization_profile %}
+<section class="dashboard-section reveal">
+
+    <div class="dashboard-head">
+        <div>
+            <span class="eyebrow">Organization Workspace</span>
+            <h1>{{ profile.org_name }}</h1>
+            <p class="subtitle">
+                <span class="org-badge {{ 'gov' if profile.org_type == 'Government' else 'ngo' }}">{{ profile.org_type }}</span>
+                {% if profile.area_covered %}&nbsp; Area covered: {{ profile.area_covered }}{% endif %}
+            </p>
+        </div>
+    </div>
+
+    <!-- ---- Overview metrics ---- -->
+    <div class="org-metrics">
+        <div class="org-metric">
+            <div class="metric-num">{{ open_complaints|length }}</div>
+            <div class="metric-label">Open in Queue</div>
+        </div>
+        <div class="org-metric">
+            <div class="metric-num">{{ open_complaints|selectattr('severity', 'equalto', 'Critical')|list|length }}</div>
+            <div class="metric-label">Critical Waiting</div>
+        </div>
+        <div class="org-metric">
+            <div class="metric-num">{{ my_active|length }}</div>
+            <div class="metric-label">Your Active Cases</div>
+        </div>
+        <div class="org-metric">
+            <div class="metric-num">{{ my_resolved|length }}</div>
+            <div class="metric-label">Resolved by You</div>
+        </div>
+    </div>
+
+    <!-- ===================== OPEN QUEUE ===================== -->
+    <div class="stack-head">
+        <h3>Open Case Queue</h3>
+        <span class="count-chip">SORTED BY SEVERITY · CRITICAL FIRST</span>
+    </div>
+
+    {% if open_complaints|length == 0 %}
+        <div class="placeholder-box">
+            <p>No unclaimed cases right now.</p>
+            <p class="muted">New reports will appear here automatically, most urgent first.</p>
+        </div>
+    {% else %}
+        <div class="queue">
+            {% for c in open_complaints %}
+            <div class="queue-item sev-{{ (c.severity or 'low')|lower }}">
+                <div class="queue-main">
+                    <div class="queue-tags">
+                        <span class="case-num">CASE&nbsp;#{{ "%04d"|format(c.id) }}</span>
+                        <span class="tag tag-type">{{ c.issue_type }}</span>
+                        <span class="tag tag-severity-{{ (c.severity or 'low')|lower }}">{{ c.severity }}</span>
+                        <span class="status-pill status-{{ c.status|lower|replace(' ', '-') }}">{{ c.status }}</span>
+                    </div>
+                    <p class="queue-desc">
+                        <a href="{{ url_for('complaint_detail', complaint_id=c.id) }}">{{ c.description[:130] }}{% if c.description|length > 130 %}...{% endif %}</a>
+                    </p>
+                    <p class="queue-meta">
+                        {% if c.location_text %}{{ c.location_text }} &nbsp;·&nbsp;{% endif %}
+                        {{ c.created_at.strftime("%d %b %Y") }}
+                    </p>
+                </div>
+                <div class="queue-action">
+                    <form method="POST" action="{{ url_for('claim_complaint', complaint_id=c.id) }}">
+                        <button type="submit" class="btn btn-primary btn-block">Claim</button>
+                    </form>
+                    <a href="{{ url_for('complaint_detail', complaint_id=c.id) }}" class="btn btn-ghost btn-block">View</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- ===================== YOUR ACTIVE CASES ===================== -->
+    <div class="stack-head">
+        <h3>Your Active Cases</h3>
+        <span class="count-chip">{{ my_active|length }} IN PROGRESS OR ASSIGNED</span>
+    </div>
+
+    {% if my_active|length == 0 %}
+        <div class="placeholder-box">
+            <p>You aren't handling any open cases yet.</p>
+            <p class="muted">Claim one from the queue above to get started.</p>
+        </div>
+    {% else %}
+        <div class="queue">
+            {% for c in my_active %}
+            <div class="queue-item sev-{{ (c.severity or 'low')|lower }}">
+                <div class="queue-main">
+                    <div class="queue-tags">
+                        <span class="case-num">CASE&nbsp;#{{ "%04d"|format(c.id) }}</span>
+                        <span class="tag tag-type">{{ c.issue_type }}</span>
+                        <span class="tag tag-severity-{{ (c.severity or 'low')|lower }}">{{ c.severity }}</span>
+                        <span class="status-pill status-{{ c.status|lower|replace(' ', '-') }}">{{ c.status }}</span>
+                    </div>
+                    <p class="queue-desc">
+                        <a href="{{ url_for('complaint_detail', complaint_id=c.id) }}">{{ c.description[:130] }}{% if c.description|length > 130 %}...{% endif %}</a>
+                    </p>
+                    <p class="queue-meta">
+                        {% if c.location_text %}{{ c.location_text }} &nbsp;·&nbsp;{% endif %}
+                        Filed {{ c.created_at.strftime("%d %b %Y") }}
+                    </p>
+                </div>
+                <div class="queue-action">
+                    <a href="{{ url_for('complaint_detail', complaint_id=c.id) }}" class="btn btn-primary btn-block">Manage &rarr;</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- ===================== RESOLVED BY YOU ===================== -->
+    {% if my_resolved|length > 0 %}
+    <div class="stack-head">
+        <h3>Resolved by You</h3>
+        <span class="count-chip">{{ my_resolved|length }} CLOSED WITH PROOF</span>
+    </div>
+    <div class="queue">
+        {% for c in my_resolved %}
+        <div class="queue-item sev-low">
+            <div class="queue-main">
+                <div class="queue-tags">
+                    <span class="case-num">CASE&nbsp;#{{ "%04d"|format(c.id) }}</span>
+                    <span class="tag tag-type">{{ c.issue_type }}</span>
+                    <span class="status-pill status-resolved">Resolved</span>
+                </div>
+                <p class="queue-desc">
+                    <a href="{{ url_for('complaint_detail', complaint_id=c.id) }}">{{ c.description[:130] }}{% if c.description|length > 130 %}...{% endif %}</a>
+                </p>
+                <p class="queue-meta">Resolved {{ c.resolved_at.strftime("%d %b %Y") if c.resolved_at else "—" }}</p>
+            </div>
+            <div class="queue-action">
+                <a href="{{ url_for('complaint_detail', complaint_id=c.id) }}" class="btn btn-ghost btn-block">View</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+</section>
+{% endblock %}

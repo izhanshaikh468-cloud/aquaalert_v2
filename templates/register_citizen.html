@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Citizen Registration — AquaAlert{% endblock %}
+{% block content %}
+<section class="form-section reveal">
+    <span class="eyebrow">Citizen Registration</span>
+    <h2>Start reporting.</h2>
+    <p class="subtitle">Create an account to submit and track water-issue reports.</p>
+
+    <form method="POST" action="{{ url_for('register_citizen') }}" class="auth-form">
+        <label for="name">Full Name</label>
+        <input type="text" id="name" name="name" autocomplete="name" required>
+
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" autocomplete="email" required>
+
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="new-password" required minlength="6">
+        <p class="field-hint">At least 6 characters.</p>
+
+        <label for="confirm_password">Confirm Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required minlength="6">
+
+        <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+    </form>
+
+    <p class="subtitle">Already have an account? <a href="{{ url_for('login') }}">Log in here</a>.</p>
+</section>
+{% endblock %}

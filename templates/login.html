@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Log In — AquaAlert{% endblock %}
+{% block content %}
+<section class="form-section reveal">
+    <span class="eyebrow">Account Access</span>
+    <h2>Welcome back.</h2>
+    <p class="subtitle">Log in to file a report or manage the cases your organization is handling.</p>
+
+    <form method="POST" action="{{ url_for('login') }}" class="auth-form">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" autocomplete="email" required>
+
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+
+        <button type="submit" class="btn btn-primary btn-block">Log In</button>
+    </form>
+
+    <p class="subtitle">Don't have an account? <a href="{{ url_for('register_choice') }}">Register here</a>.</p>
+</section>
+{% endblock %}

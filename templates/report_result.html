@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Report Submitted — AquaAlert{% endblock %}
+{% block content %}
+<section class="form-section form-wide reveal">
+    <span class="eyebrow">Report Received</span>
+    <h2>Submitted &amp; classified.</h2>
+    <p class="subtitle">Our AI has analyzed your report and opened a tracked case file.</p>
+
+    <div class="result-card">
+        <div class="ai-tags">
+            <span class="tag tag-type">{{ complaint.issue_type }}</span>
+            <span class="tag tag-severity-{{ complaint.severity|lower }}">{{ complaint.severity }} Severity</span>
+            <span class="status-pill status-under-review">Under Review</span>
+        </div>
+
+        <div class="data-row"><span class="data-key">Description</span><span class="data-val">{{ complaint.description }}</span></div>
+        {% if complaint.location_text %}<div class="data-row"><span class="data-key">Location</span><span class="data-val">{{ complaint.location_text }}</span></div>{% endif %}
+        <div class="data-row"><span class="data-key">Coordinates</span><span class="data-val mono">{{ "%.5f"|format(complaint.latitude) }}, {{ "%.5f"|format(complaint.longitude) }}</span></div>
+
+        <p class="ai-note" style="margin-top:1.1rem;">
+            Based on the issue type, this is typically handled by:
+            <strong>{{ suggested_org_type }}</strong>
+            {% if suggested_org_type == "Either" %}organizations{% endif %}.
+            This is an AI-generated hint &mdash; the actual organization that
+            takes up your case will be confirmed once one claims it.
+        </p>
+    </div>
+
+    <div class="cta-buttons">
+        <a href="{{ url_for('submit_report') }}" class="btn btn-secondary">Submit Another Report</a>
+        <a href="{{ url_for('citizen_dashboard') }}" class="btn btn-primary">Go to My Dashboard</a>
+    </div>
+</section>
+{% endblock %}

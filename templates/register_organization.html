@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Organization Registration — AquaAlert{% endblock %}
+{% block content %}
+<section class="form-section form-wide reveal">
+    <span class="eyebrow">Organization Registration</span>
+    <h2>Register your response team.</h2>
+    <p class="subtitle">Government body or independent NGO &mdash; register to claim and resolve reported issues.</p>
+
+    <form method="POST" action="{{ url_for('register_organization') }}" class="auth-form">
+        <label for="name">Contact Person's Name</label>
+        <input type="text" id="name" name="name" autocomplete="name" required>
+
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" autocomplete="email" required>
+
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="new-password" required minlength="6">
+
+        <label for="confirm_password">Confirm Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required minlength="6">
+
+        <hr class="form-divider">
+
+        <label for="org_name">Organization Name</label>
+        <input type="text" id="org_name" name="org_name" required>
+
+        <label for="org_type">Organization Type</label>
+        <select id="org_type" name="org_type" required>
+            <option value="" disabled selected>Select organization type</option>
+            <option value="Government">Government Body</option>
+            <option value="Independent NGO">Independent NGO</option>
+        </select>
+
+        <label for="area_covered">Area Covered</label>
+        <input type="text" id="area_covered" name="area_covered" placeholder="e.g. Sawantwadi, Maharashtra">
+
+        <label for="description">Short Description (optional)</label>
+        <textarea id="description" name="description" rows="3" placeholder="What does your organization do?"></textarea>
+
+        <button type="submit" class="btn btn-primary btn-block">Create Organization Account</button>
+    </form>
+
+    <p class="subtitle">Already have an account? <a href="{{ url_for('login') }}">Log in here</a>.</p>
+</section>
+{% endblock %}

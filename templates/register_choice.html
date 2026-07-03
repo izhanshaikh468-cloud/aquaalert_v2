@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Register — AquaAlert{% endblock %}
+{% block content %}
+<section class="form-section form-wide reveal">
+    <span class="eyebrow">Create Your Account</span>
+    <h2>How will you use AquaAlert?</h2>
+    <p class="subtitle">Two roles share one platform &mdash; pick the one that fits you.</p>
+
+    <div class="choice-cards">
+        <a href="{{ url_for('register_citizen') }}" class="choice-card">
+            <div class="choice-icon">ROLE / 01</div>
+            <h3>I'm a Citizen</h3>
+            <p>Report water issues in your area with a photo and a map pin, then track every case the whole way to resolved.</p>
+            <div class="choice-arrow">Register as a citizen &rarr;</div>
+        </a>
+        <a href="{{ url_for('register_organization') }}" class="choice-card">
+            <div class="choice-icon">ROLE / 02</div>
+            <h3>I'm an Organization</h3>
+            <p>A government body or independent NGO &mdash; browse open cases, claim them, and log resolutions with proof.</p>
+            <div class="choice-arrow">Register an organization &rarr;</div>
+        </a>
+    </div>
+
+    <p class="subtitle">Already have an account? <a href="{{ url_for('login') }}">Log in here</a>.</p>
+</section>
+{% endblock %}
